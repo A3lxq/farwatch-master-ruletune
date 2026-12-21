@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head><title>Northbeacon SOC -- Rule Tune</title></head>
+<body>
+<h1>Northbeacon Security Operations -- Detection Rule Tuning</h1>
+<p>For each task below, GET a small unlabeled sample at
+<code>/sample/&lt;n&gt;</code> to calibrate, then POST a single regex
+pattern (as form field <code>pattern</code>) to
+<code>/rule/&lt;n&gt;</code>. Your rule is scored against a larger
+hidden test set -- it must match every malicious line and zero benign
+lines to pass. Submit each flag on the platform's own challenge page,
+not here.</p>
+
+<div id="tasks"></div>
+
+<script>
+const questions = {{ questions | tojson }};
+const container = document.getElementById("tasks");
+for (const [n, text] of Object.entries(questions)) {
+  const div = document.createElement("div");
+  div.innerHTML = `
+    <p><b>Task ${n}.</b> ${text}</p>
+    <button type="button" onclick="loadSample(${n})">Load sample</button>
+    <pre id="sample-${n}"></pre>
+    <input type="text" id="pattern-${n}" size="80" placeholder="your regex">
+    <button type="button" onclick="submitRule(${n})">Submit rule</button>
+    <span id="result-${n}"></span>
+    <hr>
+  `;
+  container.appendChild(div);
+}
+
+async function loadSample(n) {
+  const resp = await fetch(`/sample/${n}`);
+  const data = await resp.json();
+  document.getElementById(`sample-${n}`).textContent = data.lines.join("\n");
+}
+
+async function submitRule(n) {
+  const pattern = document.getElementById(`pattern-${n}`).value;
+  const body = new URLSearchParams();
+  body.append("pattern", pattern);
+  const resp = await fetch(`/rule/${n}`, { method: "POST", body });
+  const data = await resp.json();
+  const span = document.getElementById(`result-${n}`);
+  if (data.correct) {
+    span.textContent = ` Correct -- flag: ${data.flag}`;
+  } else {
+    span.textContent = ` Not yet: ${data.detail}`;
+  }
+}
+</script>
+</body>
+</html>
